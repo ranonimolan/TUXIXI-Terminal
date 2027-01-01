@@ -183,7 +183,7 @@ pub fn run() {
             let ctrl = state.contains(gtk4::gdk::ModifierType::CONTROL_MASK);
             let shift = state.contains(gtk4::gdk::ModifierType::SHIFT_MASK);
             if ctrl && shift && (keyval == gdk::Key::D || keyval == gdk::Key::d) {
-                crate::gui::theme_studio::show(&win2, mgr2.clone());
+                crate::gui::theme_studio::show(&win2, mgr2.clone(), tabs.clone());
                 return glib::Propagation::Stop;
             }
             glib::Propagation::Proceed
@@ -196,7 +196,7 @@ pub fn run() {
     app.run();
 }
 
-fn apply_settings(term: &Terminal, s: &Settings) {
+pub fn apply_settings(term: &Terminal, s: &Settings) {
     // Font
     let font = gtk4::pango::FontDescription::from_string(&format!("{} {}", s.font, s.font_size));
     term.set_font(Some(&font));

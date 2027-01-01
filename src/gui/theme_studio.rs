@@ -8,7 +8,11 @@ use gtk4::{ApplicationWindow, Box as GtkBox, Button, ComboBoxText, Label, Orient
 use std::cell::RefCell;
 use std::rc::Rc;
 
-pub fn show(parent: &ApplicationWindow, settings_mgr: Rc<RefCell<crate::settings::SettingsManager>>) {
+pub fn show(
+    parent: &ApplicationWindow,
+    settings_mgr: Rc<RefCell<crate::settings::SettingsManager>>,
+    tabs: Rc<RefCell<crate::gui::tabs::TabManager>>,
+) {
     let win = Window::builder()
         .title("Theme Studio")
         .default_width(360)
@@ -25,6 +29,7 @@ pub fn show(parent: &ApplicationWindow, settings_mgr: Rc<RefCell<crate::settings
 
     let preview = Label::new(Some("The quick brown fox jumps over the lazy dog"));
     preview.set_halign(gtk4::Align::Start);
+    preview.add_css_class("monospace");
     vbox.append(&preview);
 
     // Theme selector
@@ -58,28 +63,37 @@ pub fn show(parent: &ApplicationWindow, settings_mgr: Rc<RefCell<crate::settings
     vbox.append(&Label::new(Some("Font size:")));
     vbox.append(&size_combo);
 
-    // Apply button
+    // Apply button: pushes changes to SettingsManager and re-applies
+    // them to every live terminal tab.
     let apply = Button::with_label("Apply");
-    let mgr = settings_mgr.clone();
-    let theme_c = theme_combo.clone();
-    let font_c = font_combo.clone();
-    let size_c = size_combo.clone();
-    let win_c = win.clone();
+    let mgr_apply = settings_mgr.clone();
+    let theme_c_apply = theme_combo.clone();
+    let font_c_apply = font_combo.clone();
+    let size_c_apply = size_combo.clone();
+    let win_c_apply = win.clone();
+    let tabs_apply = tabs.clone();
     apply.connect_clicked(move |_| {
-        let mut s = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
-        if let Some(t) = theme_c.active_text() {
+        let mut s = crate::settings::SettingsManager::get(&mgr_apply.borrow()).clone();
+        if let Some(t) = theme_c_apply.active_text() {
             s.theme = t.to_string();
         }
-        if let Some(f) = font_c.active_text() {
+        if let Some(f) = font_c_apply.active_text() {
             s.font = f.to_string();
         }
-        if let Some(sz) = size_c.active_text() {
+        if let Some(sz) = size_c_apply.active_text() {
             if let Ok(n) = sz.parse::<u32>() {
                 s.font_size = n;
             }
         }
-        mgr.borrow_mut().set(s);
-        win_c.close();
+        mgr_apply.borrow_mut().set(s);
+        // Push the new theme/font to all tabs (the GUI listens to the
+        // settings manager, but pushing directly makes the effect
+        // immediate and independent of listener wiring).
+        let snapshot = crate::settings::SettingsManager::get(&mgr_apply.borrow()).clone();
+        for t in tabs_apply.borrow().tabs.iter() {
+            crate::gui::app::apply_settings(&t.terminal, &snapshot);
+        }
+        win_c_apply.close();
     });
     vbox.append(&apply);
 

@@ -112,6 +112,16 @@ fn static_atomic_counter() -> usize {
     PANE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
 
+impl Clone for TabManager {
+    fn clone(&self) -> Self {
+        Self {
+            stack: self.stack.clone(),
+            tabbar: self.tabbar.clone(),
+            tabs: Vec::new(), // terminals are not cloneable; UI never clones the Vec
+        }
+    }
+}
+
 pub fn build_toolbar(
     tabs: Rc<RefCell<TabManager>>,
     settings_mgr: Rc<RefCell<crate::settings::SettingsManager>>,
@@ -176,9 +186,10 @@ pub fn build_toolbar(
     let studio_btn = Button::with_label("◈");
     studio_btn.set_tooltip_text(Some("Theme & Font Studio (Ctrl+Shift+P)"));
     let mgr_studio = settings_mgr.clone();
+    let tabs_studio = tabs.clone();
     let parent_studio = parent.clone();
     studio_btn.connect_clicked(move |_| {
-        crate::gui::theme_studio::show(&parent_studio, mgr_studio.clone());
+        crate::gui::theme_studio::show(&parent_studio, mgr_studio.clone(), tabs_studio.clone());
     });
     bar.append(&studio_btn);
 
