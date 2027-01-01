@@ -23,6 +23,8 @@ fn main() -> ExitCode {
         "help",
         "--version",
         "version",
+        "--about",
+        "about",
         "--system",
         "--sys",
         "--ip",
@@ -73,7 +75,7 @@ fn main() -> ExitCode {
             tuxixi::sysinfo::RESET
         );
         eprintln!("Build it with: cargo build --release --features gui");
-        eprintln!("(no system libraries needed - the GUI is pure winit)");
+        eprintln!("(GTK4 + VTE GUI - needs libgtk-4-dev / libvte-2.91-gtk4-dev)");
         ExitCode::from(1)
     }
 }

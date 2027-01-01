@@ -240,6 +240,30 @@ pub fn format_welcome() -> String {
     )
 }
 
+/// About card (Rust port of the Python `show_about`).
+pub fn format_about() -> String {
+    let v = crate::cli::VERSION;
+    format!(
+        "\n{SLATE}╭──────────────────────────────────╮{RESET}   {BOLD}{PURPLE}◆ TUXIXI Terminal{RESET} {SLATE}v{v}{RESET}\n\
+         {SLATE}│                                  │{RESET}   {SLATE}────────────────────────────────────{RESET}\n\
+         {SLATE}│                                  │{RESET}   {CYAN}Engine{RESET}  {W}winit + OpenGL 3.3{RESET}\n\
+         {SLATE}│                                  │{RESET}   {CYAN}License{RESET}  {W}GPL-3.0{RESET}\n\
+         {SLATE}│                                  │{RESET}   {CYAN}Website{RESET}  {LIME}https://tuxixi.com.tr{RESET}\n\
+         {SLATE}│                                  │{RESET}   {CYAN}GitHub{RESET}   {LIME}github.com/Tuxixi-Foundation/TUXIXI-Terminal{RESET}\n\
+         {SLATE}│                                  │{RESET}   {CYAN}Contact{RESET}  {SLATE}tuxixi_team@proton.me{RESET}\n\
+         {SLATE}│                                  │{RESET}   {PURPLE}◆{RESET} {SLATE}Built for terminal enthusiasts{RESET}\n\
+         {SLATE}╰──────────────────────────────────╯{RESET}\n\n",
+        v = v,
+        SLATE = SLATE,
+        PURPLE = PURPLE,
+        CYAN = CYAN,
+        W = "\x1b[97m",
+        LIME = LIME,
+        BOLD = BOLD,
+        RESET = RESET,
+    )
+}
+
 /// Gather a live SysInfo snapshot (used by the real CLI path).
 pub fn gather_sys() -> SysInfo {
     SysInfo {

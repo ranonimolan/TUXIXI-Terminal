@@ -44,6 +44,12 @@ pub struct Settings {
     pub glass: bool,
     /// Background opacity used when `glass` is on (MIN..=MAX).
     pub glass_opacity: f32,
+    /// Snow effect mode: "auto" (local winter), "on", or "off".
+    pub snow_mode: String,
+    /// Gentle falling snow in the bottom strip (False = static, 0% CPU).
+    pub snow_fall: bool,
+    /// Background update check once per 24h via manifest.json.
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -56,6 +62,9 @@ impl Default for Settings {
             blur_mode: BlurMode::Off,
             glass: true,
             glass_opacity: DEFAULT_GLASS_OPACITY,
+            snow_mode: "auto".to_string(),
+            snow_fall: true,
+            check_updates: true,
         }
     }
 }
@@ -131,6 +140,26 @@ impl Settings {
             // Numbers only, no booleans, no NaN/inf, clamped to range.
             if let Some(op) = v.as_f64().filter(|x| x.is_finite()) {
                 s.glass_opacity = (op as f32).clamp(MIN_GLASS_OPACITY, MAX_GLASS_OPACITY);
+            }
+        }
+
+        if let Some(v) = obj.get("snow_mode") {
+            if let Some(m) = v.as_str() {
+                if m == "auto" || m == "on" || m == "off" {
+                    s.snow_mode = m.to_string();
+                }
+            }
+        }
+
+        if let Some(v) = obj.get("snow_fall") {
+            if let Some(b) = v.as_bool() {
+                s.snow_fall = b;
+            }
+        }
+
+        if let Some(v) = obj.get("check_updates") {
+            if let Some(b) = v.as_bool() {
+                s.check_updates = b;
             }
         }
 

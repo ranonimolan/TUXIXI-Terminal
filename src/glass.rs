@@ -38,7 +38,7 @@ pub enum BlurOutcome {
     Unsupported,
 }
 
-#[cfg(all(feature = "gui", target_os = "linux"))]
+#[cfg(all(feature = "winit-gui", target_os = "linux"))]
 mod imp {
     use super::{BlurOutcome, BLUR_BEHIND_ATOM};
 
@@ -124,16 +124,16 @@ mod imp {
     }
 }
 
-#[cfg(all(feature = "gui", target_os = "linux"))]
+#[cfg(all(feature = "winit-gui", target_os = "linux"))]
 pub use imp::{remove_blur, request_blur};
 
 /// Non-Linux builds never blur (kept for API symmetry).
-#[cfg(all(feature = "gui", not(target_os = "linux")))]
+#[cfg(all(feature = "winit-gui", not(target_os = "linux")))]
 pub fn request_blur(_window_id: u32) -> BlurOutcome {
     BlurOutcome::Unsupported
 }
 
-#[cfg(all(feature = "gui", target_os = "linux"))]
+#[cfg(all(feature = "winit-gui", target_os = "linux"))]
 #[cfg(test)]
 mod tests {
     use super::*;

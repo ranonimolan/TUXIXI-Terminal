@@ -457,7 +457,7 @@ fn palettless_user_override_survives_the_full_color_pipeline() {
         palette: resolved,
     };
     // The exact call that used to panic (render.rs:30).
-    #[cfg(feature = "gui")]
+    #[cfg(feature = "winit-gui")]
     {
         let palette = crate::render::Palette::from_terminal_colors(&colors);
         assert_eq!(palette.ansi.len(), 16);

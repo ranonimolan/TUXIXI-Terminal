@@ -23,17 +23,19 @@ pub mod theme_formats;
 pub mod update;
 pub mod vt;
 
-#[cfg(feature = "gui")]
+#[cfg(feature = "winit-gui")]
 pub mod clip;
-#[cfg(feature = "gui")]
+#[cfg(feature = "winit-gui")]
 pub mod font;
-#[cfg(feature = "gui")]
+#[cfg(feature = "winit-gui")]
 pub mod glass;
-#[cfg(feature = "gui")]
+#[cfg(feature = "winit-gui")]
 pub mod gpu;
+#[cfg(feature = "winit-gui")]
+pub mod gui_winit;
+#[cfg(feature = "winit-gui")]
+pub mod pty;
+#[cfg(feature = "winit-gui")]
+pub mod render;
 #[cfg(feature = "gui")]
 pub mod gui;
-#[cfg(feature = "gui")]
-pub mod pty;
-#[cfg(feature = "gui")]
-pub mod render;

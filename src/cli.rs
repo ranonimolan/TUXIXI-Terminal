@@ -41,6 +41,7 @@ pub fn dispatch(args: &[String]) -> CliOutput {
         "--welcome" => out.stdout.push_str(&sysinfo::format_welcome()),
         "--help" | "help" => out.stdout.push_str(&help_text()),
         "--version" | "version" => out.stdout.push_str(&sysinfo::format_version()),
+        "--about" | "about" => out.stdout.push_str(&sysinfo::format_about()),
         "update" => run_update_command(&args[1..], &mut out),
         "theme" => run_theme_command(&args[1..], &mut out),
         "ll" => run_ll(&args[1..], &mut out),
@@ -366,6 +367,9 @@ pub fn help_text() -> String {
     out.push_str(&format!("  {l}tuxixi --help{r}      {s}Display help{r}\n"));
     out.push_str(&format!(
         "  {l}tuxixi --version{r}   {s}Version information{r}\n"
+    ));
+    out.push_str(&format!(
+        "  {l}tuxixi --about{r}    {s}About TUXIXI, version & links{r}\n"
     ));
     out.push_str(&format!(
         "  {l}tuxixi --system{r}    {s}System information{r}\n"

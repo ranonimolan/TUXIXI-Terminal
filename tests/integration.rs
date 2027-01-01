@@ -117,6 +117,9 @@ fn settings_survive_reload_with_full_content() {
         blur_mode: BlurMode::Smoky,
         glass: false,
         glass_opacity: 0.45,
+        snow_mode: "auto".into(),
+        snow_fall: true,
+        check_updates: true,
     };
     mgr.set(s.clone());
 

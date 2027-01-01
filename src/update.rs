@@ -18,12 +18,14 @@
 //!
 //! All HTTP goes through [`Fetcher`], so tests inject a fake fetcher and
 
+mod cache;
 mod fetch;
 mod manifest;
 mod plan;
 mod self_update;
 mod themes;
 
+pub use cache::cached_self_check;
 pub use fetch::{hash_file, sha256_hex, CurlFetcher, Fetcher};
 pub use manifest::{
     parse_manifest, ManifestEntry, BINARY_NAME_IN_TARBALL, MANIFEST_URL, REPO_RAW_BASE,
