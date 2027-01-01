@@ -4,10 +4,10 @@
 //! Minimal GTK4 tab container: a Stack of VTE terminals with a tab bar.
 
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Orientation, Stack};
+use gtk4::{Box as GtkBox, Button, Orientation, Stack, ApplicationWindow};
 use gtk4::{gio, glib};
-// use std::cell::RefCell;
-// use std::rc::Rc;
+use std::cell::RefCell;
+use std::rc::Rc;
 use vte4::{Terminal, TerminalExt, TerminalExtManual};
 
 pub struct TabManager {
@@ -57,8 +57,7 @@ impl TabManager {
 
         let idx = self.tabs.len();
         let name = format!("tab-{}", idx);
-        let page = self.stack.add_named(&term, Some(&name));
-        let _ = page;
+        self.stack.add_named(&term, Some(&name));
 
         let btn = Button::with_label(&format!("Tab {}", idx + 1));
         let stack = self.stack.clone();
@@ -68,8 +67,8 @@ impl TabManager {
         });
         self.tabbar.append(&btn);
 
-        self.tabs.push(Tab { name, terminal: term });
-        self.stack.set_visible_child_name(&format!("tab-{}", idx));
+        self.tabs.push(Tab { name: name.clone(), terminal: term });
+        self.stack.set_visible_child_name(&name);
         idx
     }
 
@@ -79,7 +78,6 @@ impl TabManager {
         }
         let tab = self.tabs.remove(idx);
         self.stack.remove(&tab.terminal);
-        // Remove corresponding button
         if let Some(child) = self.tabbar.first_child() {
             let mut cur = Some(child);
             let mut i = 0;
@@ -108,41 +106,87 @@ impl TabManager {
     }
 }
 
+static PANE_COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn static_atomic_counter() -> usize {
+    PANE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+}
+
 pub fn build_toolbar(
-    tabs: &mut TabManager,
-    settings_mgr: std::rc::Rc<std::cell::RefCell<crate::settings::SettingsManager>>,
-    cur_settings: std::rc::Rc<std::cell::RefCell<crate::settings::Settings>>,
+    tabs: Rc<RefCell<TabManager>>,
+    settings_mgr: Rc<RefCell<crate::settings::SettingsManager>>,
+    cur_settings: Rc<RefCell<crate::settings::Settings>>,
     theme: String,
-) -> gtk4::Box {
+    parent: ApplicationWindow,
+) -> GtkBox {
     use gtk4::prelude::*;
-    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
-    let add_btn = gtk4::Button::with_label("+");
+    let bar = GtkBox::new(Orientation::Horizontal, 4);
+
+    // New tab
+    let add_btn = Button::with_label("+");
     add_btn.set_tooltip_text(Some("New Tab (Ctrl+Shift+Enter)"));
-    let tabs_for_add = tabs.stack.clone();
-    let font = cur_settings.borrow().font.clone();
-    let font_size = cur_settings.borrow().font_size as i32;
-    let theme_clone = theme.clone();
+    let tabs_add = tabs.clone();
+    let cur_add = cur_settings.clone();
     add_btn.connect_clicked(move |_| {
-        let _ = &tabs_for_add;
-        let _ = (&font, font_size, &theme_clone);
+        let (font, size, th) = {
+            let s = cur_add.borrow();
+            (s.font.clone(), s.font_size as i32, s.theme.clone())
+        };
+        tabs_add.borrow_mut().add_tab(&font, size, &th);
     });
     bar.append(&add_btn);
 
-    let split_btn = gtk4::Button::with_label("◫");
-    split_btn.set_tooltip_text(Some("Split pane"));
+    // Split pane (horizontal) of the currently visible terminal
+    let split_btn = Button::with_label("◫");
+    split_btn.set_tooltip_text(Some("Split pane (horizontal)"));
+    let tabs_split = tabs.clone();
+    let cur_split = cur_settings.clone();
+    split_btn.connect_clicked(move |_| {
+        let stack = tabs_split.borrow().stack.clone();
+        let visible = match stack.visible_child() {
+            Some(w) => w,
+            None => return,
+        };
+        // Only split if the visible child is a Terminal (not already a Paned).
+        if visible.downcast_ref::<Terminal>().is_none() {
+            return;
+        }
+        let (font, size, th) = {
+            let s = cur_split.borrow();
+            (s.font.clone(), s.font_size as i32, s.theme.clone())
+        };
+        // remove from stack, wrap in Paned with a new terminal
+        stack.remove(&visible);
+        let paned = crate::gui::split::split_horizontal(
+            visible.downcast_ref::<Terminal>().unwrap(),
+            &font,
+            size,
+            &th,
+        );
+        let name = format!(
+            "pane-{}",
+            static_atomic_counter()
+        );
+        stack.add_named(&paned, Some(&name));
+        stack.set_visible_child_name(&name);
+    });
     bar.append(&split_btn);
 
-    let studio_btn = gtk4::Button::with_label("◈");
+    // Theme studio
+    let studio_btn = Button::with_label("◈");
     studio_btn.set_tooltip_text(Some("Theme & Font Studio (Ctrl+Shift+P)"));
-    let parent_for_studio = settings_mgr.clone();
-    // parent window lookup deferred; store mgr only
-    let _ = parent_for_studio;
+    let mgr_studio = settings_mgr.clone();
+    let parent_studio = parent.clone();
+    studio_btn.connect_clicked(move |_| {
+        crate::gui::theme_studio::show(&parent_studio, mgr_studio.clone());
+    });
     bar.append(&studio_btn);
 
+    // Blur badge (placeholder, hidden by default)
     let blur_badge = gtk4::Label::new(Some(""));
     blur_badge.set_visible(false);
     bar.append(&blur_badge);
 
-    let _ = (settings_mgr, cur_settings);
+    let _ = theme;
     bar
 }

@@ -140,18 +140,19 @@ pub fn run() {
         vbox.append(&bar);
 
         // Tab manager wrapping terminals in a Stack.
-        let mut tabs = crate::gui::tabs::TabManager::new();
-        tabs.add_tab(&settings.font, settings.font_size as i32, &settings.theme);
+        let tabs = Rc::new(RefCell::new(crate::gui::tabs::TabManager::new()));
+        tabs.borrow_mut().add_tab(&settings.font, settings.font_size as i32, &settings.theme);
         // Toolbar row: new tab / split / theme studio / blur badge (mirrors Python)
         let toolbar = crate::gui::tabs::build_toolbar(
-            &mut tabs,
+            tabs.clone(),
             settings_mgr.clone(),
             cur_settings_toolbar.clone(),
             settings.theme.clone(),
+            win.clone(),
         );
-        vbox.append(&tabs.tabbar);
+        vbox.append(&tabs.borrow().tabbar);
         vbox.append(&toolbar);
-        vbox.append(&tabs.stack);
+        vbox.append(&tabs.borrow().stack);
 
         // Winter snow overlay (enabled via snow_mode != "off").
         let snow_on = settings.snow_mode != "off" || settings.snow_fall;
