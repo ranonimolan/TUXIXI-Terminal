@@ -15,7 +15,7 @@ REPO="ranonimolan-wq/TUXIXI-Terminal"
 RAW="https://raw.githubusercontent.com/$REPO/main"
 BIN_DIR="$HOME/.local/bin"
 USER_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
-ICON_DIR="$USER_DATA_DIR/icons/hicolor/512x512/apps"
+ICON_DIR="$USER_DATA_DIR/icons/hicolor/scalable/apps"
 DESKTOP_DIR="$USER_DATA_DIR/applications"
 THEMES_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tuxixi/themes"
 WRAPPER_MARKER="# tuxixi-managed"
@@ -93,8 +93,8 @@ else
 fi
 
 step "Installing application icon..."
-[ -f "$TMP/tuxixi.svg" ] && install -m 644 "$TMP/tuxixi.svg" "$ICON_DIR/tuxixi.svg"
-ok "Icon installed ($ICON_DIR/tuxixi.svg)"
+[ -f "$TMP/tuxixi.svg" ] && install -m 644 "$TMP/tuxixi.svg" "$ICON_DIR/org.tuxixi.Terminal.svg"
+ok "Icon installed ($ICON_DIR/org.tuxixi.Terminal.svg)"
 
 # ----------------------------------------------------------
 # 3. Shell utilities: ll / cls wrappers
@@ -152,7 +152,7 @@ cat > "$DESKTOP_DIR/org.tuxixi.Terminal.desktop" <<EOF
 Name=TUXIXI Terminal
 Comment=A simple, customizable terminal emulator for Linux
 Exec=$BIN_DIR/tuxixi
-Icon=tuxixi-512
+Icon=org.tuxixi.Terminal.svg
 Terminal=false
 Type=Application
 Categories=System;TerminalEmulator;
