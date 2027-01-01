@@ -113,6 +113,23 @@ pub fn run() {
         overlay.set_visible(snow_on);
         vbox.append(&overlay);
         win.set_child(Some(&vbox));
+
+        // Ctrl+Shift+D opens Theme Studio.
+        let key2 = gtk4::EventControllerKey::new();
+        key2.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        let mgr2 = settings_mgr.clone();
+        let win2 = win.clone();
+        key2.connect_key_pressed(move |_ctrl, keyval, _keycode, state| {
+            let ctrl = state.contains(gtk4::gdk::ModifierType::CONTROL_MASK);
+            let shift = state.contains(gtk4::gdk::ModifierType::SHIFT_MASK);
+            if ctrl && shift && (keyval == gdk::Key::D || keyval == gdk::Key::d) {
+                crate::gui::theme_studio::show(&win2, mgr2.clone());
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
+        win.add_controller(key2);
+
         win.present();
     });
 
