@@ -163,7 +163,7 @@ pub fn run() {
         // Winter snow overlay wraps the tab stack so the snow is drawn
         // over the visible surface only.
         let stack_widget = tabs.borrow().stack.clone();
-        let snow_on = settings.snow_mode != "off" || settings.snow_fall;
+        let snow_on = crate::settings::is_snow_active(&settings.snow_mode) || settings.snow_fall;
         let (overlay, _snow_area) =
             crate::gui::snow::wrap_with_snow_overlay(stack_widget.upcast_ref());
         overlay.set_visible(snow_on);

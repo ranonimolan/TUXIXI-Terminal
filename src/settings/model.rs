@@ -13,6 +13,29 @@ use super::blur_mode::BlurMode;
 use crate::theme::{theme_colors, Registry, BLUR_MODES, DEFAULT_THEME};
 
 pub const DEFAULT_FONT: &str = "Monospace";
+
+/// Timezone name prefixes that indicate the Southern Hemisphere
+/// (mirrors Python `_SOUTHERN_TZ_PREFIXES`).
+const SOUTHERN_TZ_PREFIXES: &[&str] = &[
+    "Australia/",
+    "Antarctica/",
+    "Pacific/Auckland",
+    "Pacific/Chatham",
+    "Pacific/Fiji",
+    "Africa/Johannesburg",
+    "Africa/Windhoek",
+    "Africa/Harare",
+    "Africa/Maputo",
+    "Africa/Gaborone",
+    "America/Argentina/",
+    "America/Buenos_Aires",
+    "America/Sao_Paulo",
+    "America/Santiago",
+    "America/Montevideo",
+    "America/Asuncion",
+    "America/La_Paz",
+    "America/Lima",
+];
 /// Font size in pixels. 15px matches Alacritty's default (11.25pt at
 /// 96dpi ≈ 15px); 11px (the old TUXIXI default) rendered noticeably
 /// smaller than every other mainstream terminal.
@@ -195,4 +218,42 @@ pub fn is_valid_theme(theme: &str) -> bool {
 /// True when `mode` is a valid blur mode string.
 pub fn is_valid_blur_mode(mode: &str) -> bool {
     BLUR_MODES.contains(&mode)
+}
+
+/// Returns true if the current local date is in winter for the system's
+/// hemisphere, mirroring Python `is_local_winter`.
+pub fn is_local_winter() -> bool {
+    // Resolve TZ name like Python.
+    let mut tz_name = std::env::var("TZ").unwrap_or_default();
+    tz_name = tz_name.trim_start_matches(':').to_string();
+    if tz_name.is_empty() {
+        // Try /etc/localtime realpath.
+        if let Ok(real) = std::fs::read_link("/etc/localtime") {
+            let s = real.to_string_lossy();
+            if let Some(idx) = s.find("zoneinfo/") {
+                tz_name = s[idx + "zoneinfo/".len()..].to_string();
+            }
+        }
+    }
+    let southern = SOUTHERN_TZ_PREFIXES.iter().any(|p| tz_name.starts_with(p));
+
+    // Get current local month via libc.
+    let now = unsafe { libc::time(std::ptr::null_mut()) };
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    unsafe { libc::localtime_r(&now, &mut tm) };
+    let month = tm.tm_mon + 1; // 0-based
+    if southern {
+        month == 6 || month == 7 || month == 8
+    } else {
+        month == 12 || month == 1 || month == 2
+    }
+}
+
+/// Returns true when snow should be shown for the given mode.
+pub fn is_snow_active(snow_mode: &str) -> bool {
+    match snow_mode {
+        "on" => true,
+        "off" => false,
+        _ => is_local_winter(),
+    }
 }
