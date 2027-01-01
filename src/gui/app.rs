@@ -2,7 +2,7 @@
 // Copyright (c) 2026 ranonimolan-wq / TUXIXI. All rights reserved.
 
 use gtk4::prelude::*;
-use gtk4::{gdk, gio, glib, Application, ApplicationWindow, EventControllerKey};
+use gtk4::{gdk, glib, Application, ApplicationWindow, EventControllerKey};
 use vte4::{Terminal, TerminalExt, TerminalExtManual};
 
 use crate::settings::{Settings, SettingsManager};
@@ -20,24 +20,14 @@ pub fn run() {
         .build();
 
     app.connect_activate(move |app| {
-        let term = Terminal::new();
-        apply_settings(&term, &settings);
-
-        // Spawn the user's shell.
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/bash".to_string());
-        let argv: Vec<&str> = vec![shell.as_str()];
-        let cwd = std::env::var("HOME").unwrap_or_else(|_| "/".to_string());
-        let envv: Vec<&str> = vec!["TERM=xterm-256color", "COLORTERM=truecolor"];
-        term.spawn_async(
-            vte4::PtyFlags::DEFAULT,
-            Some(&cwd),
-            &argv,
-            &envv,
-            glib::SpawnFlags::DEFAULT,
-            || {},
-            -1,
-            None::<&gio::Cancellable>,
-            |_pid| {},
+        // Single source of truth: every terminal lives in the tab Stack.
+        // (A second, never-shown VTE used to be spawned here, spawning a
+        // stray shell process and producing the double-render artifact.)
+        let tabs = Rc::new(RefCell::new(crate::gui::tabs::TabManager::new()));
+        tabs.borrow_mut().add_tab(
+            &settings.font,
+            settings.font_size as i32,
+            &settings.theme,
         );
 
         let win = ApplicationWindow::builder()
@@ -47,13 +37,14 @@ pub fn run() {
             .default_height(600)
             .build();
 
+        let cur_settings = Rc::new(RefCell::new(settings.clone()));
+        let cur_settings_toolbar = cur_settings.clone();
+
         // Ctrl+Shift shortcuts (capture phase, before VTE consumes them).
         let key_ctrl = EventControllerKey::new();
         key_ctrl.set_propagation_phase(gtk4::PropagationPhase::Capture);
-        let term_clone = term.clone();
+        let tabs_key = tabs.clone();
         let mgr = settings_mgr.clone();
-        let cur_settings = Rc::new(RefCell::new(settings.clone()));
-        let cur_settings_toolbar = cur_settings.clone();
         key_ctrl.connect_key_pressed(move |_ctrl, keyval, _keycode, state| {
             let ctrl = state.contains(gtk4::gdk::ModifierType::CONTROL_MASK);
             let shift = state.contains(gtk4::gdk::ModifierType::SHIFT_MASK);
@@ -63,8 +54,11 @@ pub fn run() {
             match keyval {
                 gdk::Key::T | gdk::Key::t => {
                     if mgr.borrow_mut().cycle_theme() {
-                        *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
-                        apply_settings(&term_clone, &cur_settings.borrow());
+                        *cur_settings.borrow_mut() =
+                            crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                        for t in tabs_key.borrow().tabs.iter() {
+                            apply_settings(&t.terminal, &cur_settings.borrow());
+                        }
                     }
                     glib::Propagation::Stop
                 }
@@ -74,20 +68,30 @@ pub fn run() {
                 }
                 gdk::Key::G | gdk::Key::g => {
                     if mgr.borrow_mut().toggle_glass() {
-                        *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                        *cur_settings.borrow_mut() =
+                            crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                        for t in tabs_key.borrow().tabs.iter() {
+                            apply_settings(&t.terminal, &cur_settings.borrow());
+                        }
                     }
                     glib::Propagation::Stop
                 }
                 gdk::Key::plus | gdk::Key::equal => {
                     mgr.borrow_mut().change_font_size(1);
-                    *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
-                    apply_settings(&term_clone, &cur_settings.borrow());
+                    *cur_settings.borrow_mut() =
+                        crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                    for t in tabs_key.borrow().tabs.iter() {
+                        apply_settings(&t.terminal, &cur_settings.borrow());
+                    }
                     glib::Propagation::Stop
                 }
                 gdk::Key::minus | gdk::Key::underscore => {
                     mgr.borrow_mut().change_font_size(-1);
-                    *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
-                    apply_settings(&term_clone, &cur_settings.borrow());
+                    *cur_settings.borrow_mut() =
+                        crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                    for t in tabs_key.borrow().tabs.iter() {
+                        apply_settings(&t.terminal, &cur_settings.borrow());
+                    }
                     glib::Propagation::Stop
                 }
                 _ => glib::Propagation::Proceed,
@@ -135,13 +139,10 @@ pub fn run() {
             bar_clone2.set_visible(false);
         });
 
-        // Vertical container: toolbar, update bar on top, tabbed terminals below.
+        // Vertical container: update bar on top, tabbed terminals below.
         let vbox = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         vbox.append(&bar);
 
-        // Tab manager wrapping terminals in a Stack.
-        let tabs = Rc::new(RefCell::new(crate::gui::tabs::TabManager::new()));
-        tabs.borrow_mut().add_tab(&settings.font, settings.font_size as i32, &settings.theme);
         // Toolbar row: new tab / split / theme studio / blur badge (mirrors Python)
         let toolbar = crate::gui::tabs::build_toolbar(
             tabs.clone(),
@@ -150,15 +151,19 @@ pub fn run() {
             settings.theme.clone(),
             win.clone(),
         );
+
+        // Winter snow overlay wraps the tab stack so the snow is drawn
+        // over the visible surface only.
+        let stack_widget = tabs.borrow().stack.clone();
+        let snow_on = settings.snow_mode != "off" || settings.snow_fall;
+        let (overlay, _snow_area) =
+            crate::gui::snow::wrap_with_snow_overlay(stack_widget.upcast_ref());
+        overlay.set_visible(snow_on);
+
         vbox.append(&tabs.borrow().tabbar);
         vbox.append(&toolbar);
-        vbox.append(&tabs.borrow().stack);
-
-        // Winter snow overlay (enabled via snow_mode != "off").
-        let snow_on = settings.snow_mode != "off" || settings.snow_fall;
-        let (overlay, _snow_area) = crate::gui::snow::wrap_with_snow_overlay(term.upcast_ref());
-        overlay.set_visible(snow_on);
         vbox.append(&overlay);
+
         win.set_child(Some(&vbox));
 
         // Ctrl+Shift+D opens Theme Studio.

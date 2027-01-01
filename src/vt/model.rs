@@ -320,9 +320,13 @@ impl Terminal {
 
     /// Clamp and store an OSC title.
     fn set_title(&mut self, t: String) {
-        let mut t = t;
-        t.truncate(Self::MAX_TITLE_LEN);
-        self.title = t;
+        // Truncate at a UTF-8 character boundary so multi-byte titles
+        // (emoji, accented letters) never panic on a mid-char cut.
+        let mut end = Self::MAX_TITLE_LEN.min(t.len());
+        while end > 0 && !t.is_char_boundary(end) {
+            end -= 1;
+        }
+        self.title = t[..end].to_string();
     }
 
     /// Consume the child requests accumulated by [`Terminal::feed`].
