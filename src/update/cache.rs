@@ -41,7 +41,17 @@ pub fn cached_self_check(current_exe: &Path) -> Option<SelfCheck> {
     let path = cache_path();
     if let Ok(content) = fs::read_to_string(&path) {
         if let Ok(entry) = serde_json::from_str::<CacheEntry>(&content) {
-            if now_secs().saturating_sub(entry.checked_at) < CACHE_TTL_SECS {
+            // The cached verdict is only valid for the exact binary that
+            // produced it. If the executable changed (rebuild, different
+            // profile, update in place) the hash no longer matches, so the
+            // cached "update available" must not be reused.
+            let current_hash = std::fs::read(current_exe)
+                .ok()
+                .map(|b| super::fetch::sha256_hex(&b));
+            let hash_is_current = current_hash
+                .as_deref()
+                .is_some_and(|h| h == entry.local_sha256);
+            if now_secs().saturating_sub(entry.checked_at) < CACHE_TTL_SECS && hash_is_current {
                 return Some(if entry.up_to_date {
                     SelfCheck::UpToDate
                 } else {
@@ -58,7 +68,16 @@ pub fn cached_self_check(current_exe: &Path) -> Option<SelfCheck> {
     let fetcher = CurlFetcher;
     let result = check_self(&fetcher, current_exe, &work);
     cleanup_work_dir(&work);
-    let check = result.ok()?;
+    let check = match result {
+        Ok(c) => c,
+        Err(_) => {
+            // Failed check (network/404/timeout): do not cache a bogus
+            // "update available". Drop the stale entry so the next launch
+            // retries instead of showing a phantom update bar.
+            let _ = std::fs::remove_file(&path);
+            return None;
+        }
+    };
 
     let (local, latest, up_to_date) = match &check {
         SelfCheck::UpToDate => {
