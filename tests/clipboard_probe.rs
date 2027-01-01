@@ -5,7 +5,7 @@
 // pasteboard layer. Skips gracefully on systems without a display
 // (CI) — the test needs a live X server.
 
-#[cfg(feature = "gui")]
+#[cfg(feature = "winit-gui")]
 #[test]
 fn pasteboard_set_then_get_roundtrip() {
     use tuxixi::clip::{Pasteboards, Which};

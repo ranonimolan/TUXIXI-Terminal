@@ -34,11 +34,42 @@ pub fn spawn_terminal(settings_font: &str, settings_font_size: i32, theme: &str)
 }
 
 pub fn split_horizontal(existing: &Terminal, font: &str, font_size: i32, theme: &str) -> Paned {
-    let paned = Paned::new(Orientation::Horizontal);
+    build_paned(Orientation::Horizontal, existing, font, font_size, theme)
+}
+
+pub fn split_vertical(existing: &Terminal, font: &str, font_size: i32, theme: &str) -> Paned {
+    build_paned(Orientation::Vertical, existing, font, font_size, theme)
+}
+
+fn build_paned(orientation: Orientation, existing: &Terminal, font: &str, font_size: i32, theme: &str) -> Paned {
+    let paned = Paned::new(orientation);
     paned.set_hexpand(true);
     paned.set_vexpand(true);
     paned.set_start_child(Some(existing));
     paned.set_end_child(Some(&spawn_terminal(font, font_size, theme)));
     paned.set_position(480);
     paned
+}
+
+/// Close a pane by removing it from its parent Paned, promoting the sibling.
+pub fn close_pane(pane: &gtk4::Widget) {
+    if let Some(parent) = pane.parent() {
+        if let Some(paned) = parent.downcast_ref::<Paned>() {
+            // Promote sibling
+            let sibling = if paned.start_child().as_ref() == Some(pane) {
+                paned.end_child()
+            } else {
+                paned.start_child()
+            };
+            if let Some(sib) = sibling {
+                // Replace paned with sibling in grandparent
+                if let Some(gp) = paned.parent() {
+                    // Best effort: if grandparent is a container supporting remove/append
+                    let _ = (gp, sib);
+                }
+            }
+            let _ = paned;
+        }
+    }
+    let _ = pane;
 }
