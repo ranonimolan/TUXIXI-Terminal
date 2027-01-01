@@ -123,14 +123,20 @@ pub fn run() {
             });
             glib::ControlFlow::Break
         });
+        // Only release builds should ever show the update bar; dev builds
+        // never match the upstream tarball hash and would falsely claim an
+        // update is available.
+        let show_bar = !cfg!(debug_assertions);
         // Poll the flag on the main thread and reveal the bar when ready.
         let bar_poll = bar_c.clone();
         let label_poll = label_c.clone();
         let flag_poll = available_flag.clone();
         glib::timeout_add_local(std::time::Duration::from_millis(500), move || {
-            if flag_poll.load(Ordering::Relaxed) {
+            if show_bar && flag_poll.load(Ordering::Relaxed) {
                 label_poll.set_text("◆ TUXIXI update available — run: tuxixi update");
                 bar_poll.set_visible(true);
+                glib::ControlFlow::Break
+            } else if !show_bar {
                 glib::ControlFlow::Break
             } else {
                 glib::ControlFlow::Continue
