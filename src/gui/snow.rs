@@ -20,6 +20,9 @@ pub fn wrap_with_snow_overlay(term: &gtk4::Widget) -> (Overlay, DrawingArea) {
     let area = DrawingArea::new();
     area.set_hexpand(true);
     area.set_vexpand(true);
+    // The snow layer is purely decorative: it must never steal pointer
+    // events, otherwise the VTE terminal underneath becomes unresponsive.
+    area.set_can_target(false);
     // Transparent overlay so terminal stays visible underneath.
     overlay.add_overlay(&area);
 

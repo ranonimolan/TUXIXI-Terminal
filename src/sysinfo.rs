@@ -249,7 +249,7 @@ pub fn format_about() -> String {
          {SLATE}│                                  │{RESET}   {CYAN}Engine{RESET}  {W}winit + OpenGL 3.3{RESET}\n\
          {SLATE}│                                  │{RESET}   {CYAN}License{RESET}  {W}GPL-3.0{RESET}\n\
          {SLATE}│                                  │{RESET}   {CYAN}Website{RESET}  {LIME}https://tuxixi.com.tr{RESET}\n\
-         {SLATE}│                                  │{RESET}   {CYAN}GitHub{RESET}   {LIME}github.com/Tuxixi-Foundation/TUXIXI-Terminal{RESET}\n\
+         {SLATE}│                                  │{RESET}   {CYAN}GitHub{RESET}   {LIME}github.com/ranonimolan/TUXIXI-Terminal{RESET}\n\
          {SLATE}│                                  │{RESET}   {CYAN}Contact{RESET}  {SLATE}tuxixi_team@proton.me{RESET}\n\
          {SLATE}│                                  │{RESET}   {PURPLE}◆{RESET} {SLATE}Built for terminal enthusiasts{RESET}\n\
          {SLATE}╰──────────────────────────────────╯{RESET}\n\n",

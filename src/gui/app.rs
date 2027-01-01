@@ -100,6 +100,8 @@ pub fn run() {
         win.add_controller(key_ctrl);
 
         // Update notification bar (24h cached self-check on a background thread).
+        // The update is only shown if a *newer version* really exists; if the
+        // local binary already matches upstream (up to date), it stays hidden.
         let (bar, label, _copy_btn, close_btn) = update_bar::build_update_bar();
         let bar_c = bar.clone();
         let label_c = label.clone();
