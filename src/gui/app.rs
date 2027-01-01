@@ -2,15 +2,17 @@
 // Copyright (c) 2026 ranonimolan-wq / TUXIXI. All rights reserved.
 
 use gtk4::prelude::*;
-use gtk4::{gio, glib, Application, ApplicationWindow};
+use gtk4::{gdk, gio, glib, Application, ApplicationWindow, EventControllerKey};
 use vte4::{Terminal, TerminalExt, TerminalExtManual};
 
 use crate::settings::{Settings, SettingsManager};
+use std::cell::RefCell;
+use std::rc::Rc;
 use crate::theme;
 
 pub fn run() {
-    let settings_mgr = SettingsManager::load_default_location();
-    let settings = settings_mgr.get().clone();
+    let settings_mgr = Rc::new(RefCell::new(SettingsManager::load_default_location()));
+    let settings = settings_mgr.borrow().get().clone();
 
     let app = Application::builder()
         .application_id("org.tuxixi.Terminal")
@@ -43,6 +45,50 @@ pub fn run() {
             .default_width(960)
             .default_height(600)
             .build();
+
+        // Ctrl+Shift shortcuts (capture phase, before VTE consumes them).
+        let key_ctrl = EventControllerKey::new();
+        key_ctrl.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        let term_clone = term.clone();
+        let mgr = settings_mgr.clone();
+        let cur_settings = Rc::new(RefCell::new(settings.clone()));
+        key_ctrl.connect_key_pressed(move |_ctrl, keyval, _keycode, state| {
+            let ctrl = state.contains(gtk4::gdk::ModifierType::CONTROL_MASK);
+            let shift = state.contains(gtk4::gdk::ModifierType::SHIFT_MASK);
+            if !(ctrl && shift) {
+                return glib::Propagation::Proceed;
+            }
+            match keyval {
+                gdk::Key::T | gdk::Key::t => {
+                    if mgr.borrow_mut().cycle_theme() {
+                        *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                        apply_settings(&term_clone, &cur_settings.borrow());
+                    }
+                    glib::Propagation::Stop
+                }
+                gdk::Key::G | gdk::Key::g => {
+                    if mgr.borrow_mut().toggle_glass() {
+                        *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                    }
+                    glib::Propagation::Stop
+                }
+                gdk::Key::plus | gdk::Key::equal => {
+                    mgr.borrow_mut().change_font_size(1);
+                    *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                    apply_settings(&term_clone, &cur_settings.borrow());
+                    glib::Propagation::Stop
+                }
+                gdk::Key::minus | gdk::Key::underscore => {
+                    mgr.borrow_mut().change_font_size(-1);
+                    *cur_settings.borrow_mut() = crate::settings::SettingsManager::get(&mgr.borrow()).clone();
+                    apply_settings(&term_clone, &cur_settings.borrow());
+                    glib::Propagation::Stop
+                }
+                _ => glib::Propagation::Proceed,
+            }
+        });
+        win.add_controller(key_ctrl);
+
         win.set_child(Some(&term));
         win.present();
     });
