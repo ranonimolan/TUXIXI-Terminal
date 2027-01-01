@@ -4,7 +4,7 @@
 
 A small terminal emulator for Linux, written in Rust.
 
-![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange) ![winit%20+%20OpenGL](https://img.shields.io/badge/GUI-winit%20%2B%20OpenGL%20(pure%20Rust)-blue) ![Platform](https://img.shields.io/badge/Platform-Linux-green) ![License](https://img.shields.io/badge/License-GPL--3.0-yellow)
+![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange) ![GTK4%20+%20VTE](https://img.shields.io/badge/GUI-GTK4%20%2B%20VTE%20(Python%20parity)-blue) ![Platform](https://img.shields.io/badge/Platform-Linux-green) ![License](https://img.shields.io/badge/License-GPL--3.0-yellow)
 
 </div>
 
@@ -54,7 +54,7 @@ chmod +x install.sh && ./install.sh
 
 To uninstall, delete `~/.local/bin/tuxixi`, the
 `~/.local/share/applications/org.tuxixi.Terminal.desktop` file and
-`~/.local/share/icons/hicolor/512x512/apps/tuxixi-512.png`.
+`~/.local/share/icons/hicolor/512x512/apps/tuxixi.svg`.
 
 ## CLI
 

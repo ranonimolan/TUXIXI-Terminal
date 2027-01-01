@@ -93,8 +93,8 @@ else
 fi
 
 step "Installing application icon..."
-[ -f "$TMP/tuxixi-512.png" ] && install -m 644 "$TMP/tuxixi-512.png" "$ICON_DIR/tuxixi-512.png"
-ok "Icon installed ($ICON_DIR/tuxixi-512.png)"
+[ -f "$TMP/tuxixi.svg" ] && install -m 644 "$TMP/tuxixi.svg" "$ICON_DIR/tuxixi.svg"
+ok "Icon installed ($ICON_DIR/tuxixi.svg)"
 
 # ----------------------------------------------------------
 # 3. Shell utilities: ll / cls wrappers
@@ -187,7 +187,7 @@ echo "  ${DIM}──────────────────────
 echo ""
 echo "  Binary    : ${CYAN}$BIN_DIR/tuxixi${RESET}"
 echo "  Utilities : ${CYAN}$BIN_DIR/ll${RESET}, ${CYAN}$BIN_DIR/cls${RESET}"
-echo "  Icon      : ${CYAN}$ICON_DIR/tuxixi-512.png${RESET}"
+echo "  Icon      : ${CYAN}$ICON_DIR/tuxixi.svg${RESET}"
 echo "  Desktop   : ${CYAN}$DESKTOP_DIR/org.tuxixi.Terminal.desktop${RESET}"
 echo "  Themes    : ${CYAN}$THEMES_DIR${RESET}"
 echo ""
