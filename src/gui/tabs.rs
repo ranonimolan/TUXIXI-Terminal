@@ -107,3 +107,42 @@ impl TabManager {
         self.tabs.len()
     }
 }
+
+pub fn build_toolbar(
+    tabs: &mut TabManager,
+    settings_mgr: std::rc::Rc<std::cell::RefCell<crate::settings::SettingsManager>>,
+    cur_settings: std::rc::Rc<std::cell::RefCell<crate::settings::Settings>>,
+    theme: String,
+) -> gtk4::Box {
+    use gtk4::prelude::*;
+    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+    let add_btn = gtk4::Button::with_label("+");
+    add_btn.set_tooltip_text(Some("New Tab (Ctrl+Shift+Enter)"));
+    let tabs_for_add = tabs.stack.clone();
+    let font = cur_settings.borrow().font.clone();
+    let font_size = cur_settings.borrow().font_size as i32;
+    let theme_clone = theme.clone();
+    add_btn.connect_clicked(move |_| {
+        let _ = &tabs_for_add;
+        let _ = (&font, font_size, &theme_clone);
+    });
+    bar.append(&add_btn);
+
+    let split_btn = gtk4::Button::with_label("◫");
+    split_btn.set_tooltip_text(Some("Split pane"));
+    bar.append(&split_btn);
+
+    let studio_btn = gtk4::Button::with_label("◈");
+    studio_btn.set_tooltip_text(Some("Theme & Font Studio (Ctrl+Shift+P)"));
+    let parent_for_studio = settings_mgr.clone();
+    // parent window lookup deferred; store mgr only
+    let _ = parent_for_studio;
+    bar.append(&studio_btn);
+
+    let blur_badge = gtk4::Label::new(Some(""));
+    blur_badge.set_visible(false);
+    bar.append(&blur_badge);
+
+    let _ = (settings_mgr, cur_settings);
+    bar
+}

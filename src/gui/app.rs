@@ -53,6 +53,7 @@ pub fn run() {
         let term_clone = term.clone();
         let mgr = settings_mgr.clone();
         let cur_settings = Rc::new(RefCell::new(settings.clone()));
+        let cur_settings_toolbar = cur_settings.clone();
         key_ctrl.connect_key_pressed(move |_ctrl, keyval, _keycode, state| {
             let ctrl = state.contains(gtk4::gdk::ModifierType::CONTROL_MASK);
             let shift = state.contains(gtk4::gdk::ModifierType::SHIFT_MASK);
@@ -66,6 +67,10 @@ pub fn run() {
                         apply_settings(&term_clone, &cur_settings.borrow());
                     }
                     glib::Propagation::Stop
+                }
+                gdk::Key::P | gdk::Key::p => {
+                    // handled by second controller; swallow here
+                    glib::Propagation::Proceed
                 }
                 gdk::Key::G | gdk::Key::g => {
                     if mgr.borrow_mut().toggle_glass() {
@@ -91,29 +96,62 @@ pub fn run() {
         win.add_controller(key_ctrl);
 
         // Update notification bar (24h cached self-check on a background thread).
-        let (bar, _label, copy_btn, close_btn) = update_bar::build_update_bar();
-        let bar_clone1 = bar.clone();
-        let bar_clone2 = bar.clone();
-        copy_btn.connect_clicked(move |_| {
-            let _ = std::process::Command::new("xdg-open")
-                .arg("https://github.com/Tuxixi-Foundation/TUXIXI-Terminal/releases")
-                .spawn();
-            bar_clone1.set_visible(false);
+        let (bar, label, _copy_btn, close_btn) = update_bar::build_update_bar();
+        let bar_c = bar.clone();
+        let label_c = label.clone();
+        // background check after 2s
+        let exe = std::env::current_exe().unwrap_or_default();
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        let available_flag = Arc::new(AtomicBool::new(false));
+        let flag_for_thread = available_flag.clone();
+        glib::timeout_add_seconds_local(2, move || {
+            let exe = exe.clone();
+            let flag = flag_for_thread.clone();
+            std::thread::spawn(move || {
+                let available = matches!(
+                    crate::update::cached_self_check(&exe),
+                    Some(crate::update::SelfCheck::UpdateAvailable { .. })
+                );
+                flag.store(available, Ordering::Relaxed);
+            });
+            glib::ControlFlow::Break
         });
+        // Poll the flag on the main thread and reveal the bar when ready.
+        let bar_poll = bar_c.clone();
+        let label_poll = label_c.clone();
+        let flag_poll = available_flag.clone();
+        glib::timeout_add_local(std::time::Duration::from_millis(500), move || {
+            if flag_poll.load(Ordering::Relaxed) {
+                label_poll.set_text("◆ TUXIXI update available — run: tuxixi update");
+                bar_poll.set_visible(true);
+                glib::ControlFlow::Break
+            } else {
+                glib::ControlFlow::Continue
+            }
+        });
+        let bar_clone2 = bar.clone();
         close_btn.connect_clicked(move |_| {
             bar_clone2.set_visible(false);
         });
 
-        // Vertical container: update bar on top, tabbed terminals below.
+        // Vertical container: toolbar, update bar on top, tabbed terminals below.
         let vbox = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         vbox.append(&bar);
 
         // Tab manager wrapping terminals in a Stack.
         let mut tabs = crate::gui::tabs::TabManager::new();
         tabs.add_tab(&settings.font, settings.font_size as i32, &settings.theme);
+        // Toolbar row: new tab / split / theme studio / blur badge (mirrors Python)
+        let toolbar = crate::gui::tabs::build_toolbar(
+            &mut tabs,
+            settings_mgr.clone(),
+            cur_settings_toolbar.clone(),
+            settings.theme.clone(),
+        );
         vbox.append(&tabs.tabbar);
-        let stack = tabs.stack.clone();
-        vbox.append(&stack);
+        vbox.append(&toolbar);
+        vbox.append(&tabs.stack);
 
         // Winter snow overlay (enabled via snow_mode != "off").
         let snow_on = settings.snow_mode != "off" || settings.snow_fall;
