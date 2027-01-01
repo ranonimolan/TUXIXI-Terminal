@@ -5,5 +5,6 @@
 
 pub mod app;
 pub mod snow;
+pub mod split;
 pub mod update_bar;
 pub use app::run;

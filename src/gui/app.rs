@@ -91,7 +91,7 @@ pub fn run() {
         win.add_controller(key_ctrl);
 
         // Update notification bar (24h cached self-check on a background thread).
-        let (bar, label, copy_btn, close_btn) = update_bar::build_update_bar();
+        let (bar, _label, copy_btn, close_btn) = update_bar::build_update_bar();
         let bar_clone1 = bar.clone();
         let bar_clone2 = bar.clone();
         copy_btn.connect_clicked(move |_| {
@@ -114,41 +114,6 @@ pub fn run() {
         vbox.append(&overlay);
         win.set_child(Some(&vbox));
         win.present();
-
-        // Kick off the background check; when it completes, show the bar if
-        // an update is available (via idle_add so we touch GTK from the main
-        // thread only).
-        if let Ok(exe) = std::env::current_exe() {
-            use std::sync::atomic::{AtomicBool, Ordering};
-            use std::sync::Arc;
-            let ready = Arc::new(AtomicBool::new(false));
-            let available = Arc::new(AtomicBool::new(false));
-            let ready_c = ready.clone();
-            let available_c = available.clone();
-            std::thread::spawn(move || {
-                let result = crate::update::cached_self_check(&exe);
-                available_c.store(
-                    matches!(result, Some(crate::update::SelfCheck::UpdateAvailable { .. })),
-                    Ordering::Relaxed,
-                );
-                ready_c.store(true, Ordering::Relaxed);
-            });
-            let bar_clone = bar.clone();
-            let label_clone = label.clone();
-            glib::timeout_add_local(std::time::Duration::from_millis(200), move || {
-                if ready.load(Ordering::Relaxed) {
-                    if available.load(Ordering::Relaxed) {
-                        label_clone.set_text("New version available — open Update");
-                        bar_clone.set_visible(true);
-                    } else {
-                        bar_clone.set_visible(false);
-                    }
-                    glib::ControlFlow::Break
-                } else {
-                    glib::ControlFlow::Continue
-                }
-            });
-        }
     });
 
     app.run();
