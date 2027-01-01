@@ -104,9 +104,17 @@ pub fn run() {
             bar_clone2.set_visible(false);
         });
 
-        // Vertical container: update bar on top, terminal below.
+        // Vertical container: update bar on top, tabbed terminals below.
         let vbox = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         vbox.append(&bar);
+
+        // Tab manager wrapping terminals in a Stack.
+        let mut tabs = crate::gui::tabs::TabManager::new();
+        tabs.add_tab(&settings.font, settings.font_size as i32, &settings.theme);
+        vbox.append(&tabs.tabbar);
+        let stack = tabs.stack.clone();
+        vbox.append(&stack);
+
         // Winter snow overlay (enabled via snow_mode != "off").
         let snow_on = settings.snow_mode != "off" || settings.snow_fall;
         let (overlay, _snow_area) = crate::gui::snow::wrap_with_snow_overlay(term.upcast_ref());

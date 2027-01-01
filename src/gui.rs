@@ -6,6 +6,7 @@
 pub mod app;
 pub mod snow;
 pub mod split;
+pub mod tabs;
 pub mod theme_studio;
 pub mod update_bar;
 pub use app::run;
