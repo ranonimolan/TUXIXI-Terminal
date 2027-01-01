@@ -94,7 +94,6 @@ pub fn run() {
         let (bar, label, copy_btn, close_btn) = update_bar::build_update_bar();
         let bar_clone1 = bar.clone();
         let bar_clone2 = bar.clone();
-        let label_clone = label.clone();
         copy_btn.connect_clicked(move |_| {
             let _ = std::process::Command::new("xdg-open")
                 .arg("https://github.com/Tuxixi-Foundation/TUXIXI-Terminal/releases")
@@ -108,7 +107,11 @@ pub fn run() {
         // Vertical container: update bar on top, terminal below.
         let vbox = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         vbox.append(&bar);
-        vbox.append(&term);
+        // Winter snow overlay (enabled via snow_mode != "off").
+        let snow_on = settings.snow_mode != "off" || settings.snow_fall;
+        let (overlay, _snow_area) = crate::gui::snow::wrap_with_snow_overlay(term.upcast_ref());
+        overlay.set_visible(snow_on);
+        vbox.append(&overlay);
         win.set_child(Some(&vbox));
         win.present();
 

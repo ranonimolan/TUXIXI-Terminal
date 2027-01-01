@@ -4,5 +4,6 @@
 //! GTK4 + VTE GUI (Python-parity).
 
 pub mod app;
+pub mod snow;
 pub mod update_bar;
 pub use app::run;
